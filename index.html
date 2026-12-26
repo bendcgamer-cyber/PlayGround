@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"/><title>My Little Universe</title>
+<style>
+  :root{--ink:#17152f;--cream:#fff8dc;--gold:#ffd36a;--cyan:#71d9ca;--pink:#ff91a7}
+  *{box-sizing:border-box} html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#17152f;font-family:'Courier New',monospace;image-rendering:pixelated}
+  body{display:grid;place-items:center;color:var(--cream);user-select:none}
+  #game{position:relative;width:100vw;height:100vh;overflow:hidden;background:#17152f}
+  canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+  #ui{position:absolute;inset:0;pointer-events:none}
+  .topbar{position:absolute;left:18px;right:18px;top:16px;display:flex;justify-content:space-between;align-items:flex-start}
+  .brand{font-size:11px;line-height:1.6;text-shadow:3px 3px 0 #17152f;letter-spacing:1px}.brand small{display:block;font-size:7px;color:#ffe2a0;margin-top:4px}
+  .stats{display:flex;gap:8px}.stat{min-width:92px;height:36px;border:3px solid #17152f;outline:2px solid #fff6c7;background:#fff6c7;color:#2e3158;display:flex;align-items:center;gap:8px;padding:6px 8px;font-size:9px;box-shadow:4px 4px 0 #2d3157}
+  .gem{width:12px;height:12px;background:#72e1d2;transform:rotate(45deg);box-shadow:inset -3px -3px 0 #38aeb1,3px 3px 0 #17152f}.staricon{color:#ffd36a;font-size:13px;text-shadow:2px 2px 0 #d66b72}
+  #objective{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);background:#fff7d6;border:3px solid #25284c;outline:2px solid #b78488;color:#34365e;padding:10px 14px;font-size:8px;text-align:center;box-shadow:5px 5px 0 rgba(23,21,47,.7);white-space:nowrap}
+  #toast{position:absolute;left:50%;top:86px;transform:translate(-50%,-20px);opacity:0;background:#25284c;color:#fff5b0;border:3px solid #fff5b0;padding:9px 12px;font-size:8px;transition:.25s;white-space:nowrap}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #controls{position:absolute;right:18px;bottom:18px;pointer-events:auto;display:flex;gap:8px}.iconbtn{width:44px;height:44px;border:3px solid #17152f;outline:2px solid #fff4bd;background:#fff4bd;color:#34365e;font-family:inherit;font-size:16px;box-shadow:4px 4px 0 #313357;cursor:pointer}.iconbtn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #313357}
+  #dpad{display:none;position:absolute;left:16px;bottom:18px;width:132px;height:132px;pointer-events:auto}.dkey{position:absolute;width:44px;height:44px;border:3px solid #17152f;outline:2px solid #fff4bd;background:rgba(255,244,189,.9);color:#34365e;font-family:inherit;font-size:14px}.dkey:active{background:#ffd36a}.up{left:44px;top:0}.down{left:44px;bottom:0}.left{left:0;top:44px}.right{right:0;top:44px}
+  #panel{position:absolute;right:18px;top:68px;width:210px;border:3px solid #17152f;outline:2px solid #fff1b8;background:rgba(255,248,220,.94);color:#34365e;padding:12px;box-shadow:5px 5px 0 rgba(23,21,47,.75);pointer-events:auto;transition:.2s}.panelhidden{opacity:0;transform:translateX(20px);pointer-events:none!important}#panel h2{font-size:9px;margin:0 0 12px;color:#d66b72}.planetrow{display:flex;align-items:center;justify-content:space-between;font-size:7px;margin:9px 0}.dot{width:18px;height:18px;border:3px solid #34365e;display:inline-block;margin-right:7px}.unlock{border:2px solid #34365e;background:#fff4bd;color:#34365e;font-family:inherit;font-size:7px;height:26px;padding:0 5px}.unlock:disabled{opacity:.35}.unlock.ready{background:#ffd36a;animation:pulse 1s steps(2) infinite}@keyframes pulse{50%{filter:brightness(1.12)}}
+  #start{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(31,29,67,.76);pointer-events:auto}.card{width:min(430px,calc(100% - 40px));border:4px solid #17152f;outline:3px solid #fff5c8;background:#fff5d5;color:#34365e;text-align:center;padding:28px 20px 22px;box-shadow:8px 8px 0 #25284c}.card h1{font-size:20px;line-height:1.7;margin:0 0 8px;color:#df7c91;text-shadow:3px 3px 0 #ffe5a2}.card p{font-size:8px;line-height:2}.card button{margin-top:12px;border:3px solid #34365e;background:#78d7c7;color:#25284c;font-family:inherit;padding:13px 18px;font-size:9px;box-shadow:4px 4px 0 #34365e;cursor:pointer}.card button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #34365e}
+  @media(max-width:700px),(pointer:coarse){.topbar{top:8px;left:8px;right:8px}.brand{font-size:8px}.brand small{display:none}.stats{gap:4px}.stat{min-width:70px;height:32px;font-size:7px;padding:4px}.stat:nth-child(2){display:none}#objective{bottom:10px;max-width:calc(100vw - 170px);font-size:6px;padding:7px 6px}#controls{right:8px;bottom:8px}.iconbtn{width:40px;height:40px}#dpad{display:block}#panel{right:8px;top:48px;width:190px}#toast{top:58px;font-size:6px}}
+</style>
+</head><body><div id="game">
+<canvas id="canvas"></canvas><div id="ui">
+  <div class="topbar"><div class="brand">MY LITTLE<br/>UNIVERSE<small>DAY <span id="day">1</span></small></div><div class="stats"><div class="stat"><i class="gem"></i><span id="stardust">0</span></div><div class="stat"><span class="staricon">★</span><span id="planets">1/5</span></div></div></div>
+  <div id="toast">A new star is born!</div><div id="objective">Collect stardust • <b>0 / 20</b></div>
+  <div id="dpad"><button class="dkey up" data-dir="up">▲</button><button class="dkey down" data-dir="down">▼</button><button class="dkey left" data-dir="left">◀</button><button class="dkey right" data-dir="right">▶</button></div>
+  <div id="controls"><button class="iconbtn" id="mapBtn">▦</button><button class="iconbtn" id="soundBtn">♪</button></div>
+  <aside id="panel" class="panelhidden"><h2>DISCOVERIES</h2><div id="planetList"></div></aside>
+  <div id="start"><div class="card"><h1>MY LITTLE<br/>UNIVERSE</h1><p>A tiny world is waiting for you.</p><button id="play">BEGIN EXPLORING</button></div></div>
+</div></div>
+<script>
+const cv=document.getElementById('canvas'),ctx=cv.getContext('2d');let W,H,scale=3;
+let dust=0,day=1,started=false,clock=0,shake=0;const keys={};
+const player={x:0,y:0,vx:0,vy:0,trail:[]};
+const colors=['#ffb15f','#8ed4a5','#78b9d1','#c6a0d8','#f58fa7'];
+const planets=[{x:.24,y:.62,c:0,name:'Peach',cost:20,found:true},{x:.68,y:.28,c:1,name:'Mint',cost:40,found:false},{x:.82,y:.68,c:2,name:'Blue',cost:70,found:false},{x:.37,y:.26,c:3,name:'Lavender',cost:110,found:false},{x:.57,y:.78,c:4,name:'Rose',cost:160,found:false}];
+let particles=[];for(let i=0;i<100;i++)particles.push({x:Math.random(),y:Math.random(),r:Math.random()*1.8+.5,p:Math.random()*6});
+let collectibles=[];
+function resize(){const dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.floor(W*dpr);cv.height=Math.floor(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false;if(!player.x){player.x=W*.5;player.y=H*.58}}resize();addEventListener('resize',resize);
+function spawn(){collectibles=[];for(let i=0;i<18;i++){let x=80+Math.random()*(W-160),y=120+Math.random()*(H-210);collectibles.push({x,y,a:Math.random()*6,v:0,got:false})}}spawn();
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function px(x,y,c,s=3){rect(x,y,s,s,c)}
+function drawCloud(x,y,s=1){rect(x,y+8*s,36*s,10*s,'#fff1d6');rect(x+8*s,y,18*s,8*s,'#fff1d6');rect(x+28*s,y+4*s,14*s,6*s,'#fff1d6')}
+function drawPlanet(p){let x=p.x*W,y=p.y*H,r=Math.min(W,H)*.065;if(p.found){ctx.save();ctx.translate(x,y);ctx.shadowColor='rgba(255,248,199,.25)';ctx.shadowBlur=20;rect(-r*.8,-r*.8,r*1.6,r*1.6,p.c===0?'#ffb15f':p.c===1?'#8ed4a5':p.c===2?'#78b9d1':p.c===3?'#c6a0d8':'#f58fa7');rect(-r*.8,-r*.8,r*.35,r*.35,'rgba(255,255,255,.35)');rect(r*.35,r*.1,r*.18,r*.18,'rgba(54,58,102,.28)');rect(-r*.25,r*.18,r*.2,r*.12,'rgba(54,58,102,.22)');ctx.restore();}else{ctx.save();ctx.translate(x,y);ctx.globalAlpha=.38;rect(-r*.8,-r*.8,r*1.6,r*1.6,'#d7cfc4');ctx.restore();}}
+function drawBackground(t){ctx.fillStyle=day%2?'#4f537e':'#35355e';ctx.fillRect(0,0,W,H);
+ // soft pixel sky bands
+ for(let i=0;i<18;i++){let y=i*H/18;rect(0,y,W,H/18,i%2?'#4f537e':'#555981')}
+ // stars
+ particles.forEach(s=>{if(s.r<1.8&&((Math.floor(t/1000)+Math.floor(s.p))%4===0))return;rect(s.x*W,s.y*H,s.r,s.r,s.r<1.2?'#fff5c8':'#ffd987')});
+ // moon/sun
+ let sun=day%2?clock*4:0;let sx=(W*.78);let sy=H*.18+(Math.sin(sun)*4);rect(sx-18,sy-18,36,36,day%2?'#ffd980':'#fff4cf');rect(sx-24,sy-12,12,24,day%2?'#ffd980':'#fff4cf');rect(sx+12,sy-12,12,24,day%2?'#ffd980':'#fff4cf');
+ // distant clouds and islands
+ drawCloud(W*.08,H*.18,.65);drawCloud(W*.52,H*.12,.45);drawCloud(W*.88,H*.38,.5);drawCloud(W*.3,H*.38,.38);
+ // floating continent
+ ctx.save();ctx.translate(W*.5,H*.58);let pw=Math.min(W*.58,620),ph=Math.min(H*.36,250);ctx.fillStyle='#f1dda8';ctx.beginPath();ctx.moveTo(-pw*.5,ph*.05);ctx.lineTo(-pw*.38,-ph*.28);ctx.lineTo(-pw*.12,-ph*.42);ctx.lineTo(pw*.18,-ph*.38);ctx.lineTo(pw*.48,-ph*.08);ctx.lineTo(pw*.42,ph*.12);ctx.lineTo(pw*.15,ph*.32);ctx.lineTo(-pw*.2,ph*.28);ctx.closePath();ctx.fill();
+ rect(-pw*.38,-ph*.05,pw*.76,ph*.31,'#88b879');rect(-pw*.28,-ph*.18,pw*.56,ph*.22,'#9bc38a');rect(-pw*.48,ph*.15,pw*.96,ph*.06,'#5f9b70');
+ // houses, trees, tiny details
+ for(let i=-3;i<4;i+=2){let tx=i*pw*.1,ty=-ph*.27-Math.abs(i)*2;rect(tx-7,ty-10,14,16,'#c85f62');rect(tx-10,ty-12,20,5,'#ef8b78');rect(tx-2,ty-1,4,7,'#fff2c3')}
+ for(let i=-4;i<5;i+=2){let tx=i*pw*.09,ty=-ph*.03-Math.abs(i)*2;rect(tx-2,ty-14,4,14,'#6f7658');rect(tx-8,ty-22,16,13,'#65a56c')}
+ ctx.restore();
+ planets.forEach(drawPlanet);
+}
+function drawPlayer(){let p=player;ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));ctx.shadowColor='rgba(255,255,255,.5)';ctx.shadowBlur=12;rect(-8,-12,16,20,'#fff1b8');rect(-11,-10,5,10,'#fff1b8');rect(6,-10,5,10,'#fff1b8');rect(-6,-22,12,12,'#8ce1cf');rect(-9,-19,5,6,'#fff7dc');rect(-3,-17,2,2,'#34365e');rect(3,-17,2,2,'#34365e');rect(-5,-12,10,3,'#d66b72');rect(-11,8,7,4,'#34365e');rect(4,8,7,4,'#34365e');ctx.restore()}
+function update(dt){if(!started)return;clock+=dt/1000;let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);let len=Math.hypot(dx,dy)||1;player.vx+=(dx/len*.45-player.vx*.04)*(dt/.016);player.vy+=(dy/len*.45-player.vy*.04)*(dt/.016);if(!dx&&!dy){player.vx*=.92;player.vy*=.92}player.x+=player.vx*dt*.06;player.y+=player.vy*dt*.06;player.x=Math.max(35,Math.min(W-35,player.x));player.y=Math.max(85,Math.min(H-55,player.y));
+ collectibles.forEach(c=>{if(c.got)return;c.v+=dt*.004;c.a+=dt*.004;if(Math.hypot(player.x-c.x,player.y-c.y)<28){c.got=true;dust++;toast('Stardust +1');if(dust%20===0){day++;document.getElementById('day').text=textContent=day;if(dust%20===0)toast('A peaceful day passes');}updateUI();for(let i=0;i<10;i++)particles.push({x:c.x/W,y:c.y/H,r:2,p:Math.random()*6})}});
+ if(!collectibles.some(c=>!c.got))spawn();particles.forEach((p,i)=>{if(p.r===2){p.y-=.002;p.x+=Math.sin(clock+p.p)*.001;if(p.y<0)particles.splice(i,1)}})
+ planets.forEach(p=>{if(!p.found&&dust>=p.cost&&Math.hypot(player.x-p.x*W,player.y-p.y*H)<55){p.found=true;toast(p.name+' planet discovered!');updateUI()}})
+}
+function updateUI(){document.getElementById('stardust').textContent=dust;let found=planets.filter(p=>p.found).length;document.getElementById('planets').textContent=found+'/5';let next=planets.find(p=>!p.found);document.getElementById('objective').innerHTML=next?`Discover ${next.name} • <b>${dust} / ${next.cost}</b>`:'Universe complete • <b>★</b>';renderList()}
+function renderList(){document.getElementById('planetList').innerHTML=planets.map(p=>`<div class="planetrow"><span><i class="dot" style="background:${colors[p.c]}"></i>${p.name}</span><button class="unlock ${!p.found&&dust>=p.cost?'ready':''}" ${p.found?'disabled':''}>${p.found?'FOUND':dust>=p.cost?'GO':'LOCKED'}</button></div>`).join('')}
+function toast(s){let e=document.getElementById('toast');e.textContent=s;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
+let last=0;function loop(t){let dt=Math.min(32,t-last||16);last=t;ctx.clearRect(0,0,W,H);drawBackground(t);collectibles.forEach(c=>{if(c.got)return;let y=c.y+Math.sin(t*.004+c.a)*5;ctx.save();ctx.translate(c.x,y);ctx.rotate(Math.PI/4);rect(-5,-5,10,10,'#71d9ca');rect(-7,-2,14,4,'#71d9ca');rect(-2,-7,4,14,'#71d9ca');rect(-2,-2,4,4,'#fff3a6');ctx.restore()});update(dt);drawPlayer();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+addEventListener('keydown',e=>{keys[e.key]=true});addEventListener('keyup',e=>{keys[e.key]=false});
+document.querySelectorAll('.dkey').forEach(b=>{const dir=b.dataset.dir,k=dir==='up'?'ArrowUp':dir==='down'?'ArrowDown':dir==='left?'':'ArrowLeft':'';b.addEventListener('pointerdown',e=>{e.prevent;keys[k]=true});b.addEventListener('pointerup',()=>keys[k]=false);b.addEventListener('pointerleave',()=>keys[k]=false)});
+document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none';toast('Explore with WASD or arrows')};document.getElementById('mapBtn').onclick=()=>document.getElementById('panel').classList.toggle('panelhidden');document.getElementById('soundBtn').onclick=e=>{e.currentTarget.textContent=e.currentTarget.textContent==='♪'?'×':'♪'};renderList();updateUI();
+</script></body></html>
