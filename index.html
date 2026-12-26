@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>My Little Universe</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game" aria-label="My Little Universe game"></canvas>
+
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">✦</span><span>MY LITTLE UNIVERSE</span></div>
+      <div class="resources">
+        <div class="resource"><span class="res-icon wood">▰</span><b id="wood">18</b></div>
+        <div class="resource"><span class="res-icon stone">◆</span><b id="stone">12</b></div>
+        <div class="resource"><span class="res-icon crystal">✦</span><b id="crystal">3</b></div>
+      </div>
+      <button id="menuBtn" class="icon-button" aria-label="Menu">☰</button>
+    </header>
+
+    <aside class="quest-card">
+      <div class="quest-head"><span>QUESTS</span><span id="questCount">1/3</span></div>
+      <div class="quest active" id="q1"><div class="quest-name"><span>Build a Campfire</span><span id="q1count">0/1</span></div><div class="bar"><i id="q1bar"></i></div></div>
+      <div class="quest" id="q2"><div class="quest-name"><span>Plant a Garden</span><span id="q2count">0/3</span></div><div class="bar"><i id="q2bar"></i></div></div>
+      <div class="quest" id="q3"><div class="quest-name"><span>Place a Telescope</span><span id="q3count">0/1</span></div><div class="bar"><i id="q3bar"></i></div></div>
+    </aside>
+
+    <div class="toast" id="toast">A small world awaits</div>
+
+    <nav class="build-dock" id="buildDock">
+      <button class="build-slot selected" data-build="house"><span class="slot-art house-art"></span><span>Hut</span><small>12 <i class="small-wood"></i></small></button>
+      <button class="build-slot" data-build="campfire"><span class="slot-art campfire-art">♨</span><span>Campfire</span><small>8 <i class="small-wood"></i></small></button>
+      <button class="build-slot" data-build="garden"><span class="slot-art garden-art">♣</span><span>Garden</span><small>3 <i class="small-wood"></i></small></button>
+      <button class="build-slot" data-build="telescope"><span class="slot-art telescope-art">◉</span><span>Telescope</span><small>8 <i class="small-stone"></i></small></button>
+      <button class="build-slot" data-build="erase"><span class="slot-art erase-art">×</span><span>Remove</span><small>Free</small></button>
+    </nav>
+
+    <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
