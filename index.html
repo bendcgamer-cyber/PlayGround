@@ -33,12 +33,14 @@
 </div></div>
 <script>
 const cv=document.getElementById('canvas'),ctx=cv.getContext('2d');let W,H,scale=3;
-let dust=0,day=1,started=false,clock=0,shake=0;const keys={};
+let dust=0,day=1,started=false,clock=0,shake=0,won=false;const keys={};
 const player={x:0,y:0,vx:0,vy:0,trail:[]};
 const colors=['#ffb15f','#8ed4a5','#78b9d1','#c6a0d8','#f58fa7'];
 const planets=[{x:.24,y:.62,c:0,name:'Peach',cost:20,found:true},{x:.68,y:.28,c:1,name:'Mint',cost:40,found:false},{x:.82,y:.68,c:2,name:'Blue',cost:70,found:false},{x:.37,y:.26,c:3,name:'Lavender',cost:110,found:false},{x:.57,y:.78,c:4,name:'Rose',cost:160,found:false}];
 let particles=[];for(let i=0;i<100;i++)particles.push({x:Math.random(),y:Math.random(),r:Math.random()*1.8+.5,p:Math.random()*6});
 let collectibles=[];
+function saveGame(){try{localStorage.setItem('littleUniverse',JSON.stringify({dust,day,found:planets.map(p=>p.found)}))}catch(e){}}
+function loadGame(){try{let s=JSON.parse(localStorage.getItem('littleUniverse'));if(s&&Number.isFinite(s.dust)){dust=s.dust;day=s.day||1;s.found?.forEach((v,i)=>{if(planets[i])planets[i].found=!!v})}}catch(e){}}
 function resize(){const dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.floor(W*dpr);cv.height=Math.floor(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false;if(!player.x){player.x=W*.5;player.y=H*.58}}resize();addEventListener('resize',resize);
 function spawn(){collectibles=[];for(let i=0;i<18;i++){let x=80+Math.random()*(W-160),y=120+Math.random()*(H-210);collectibles.push({x,y,a:Math.random()*6,v:0,got:false})}}spawn();
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
@@ -65,15 +67,17 @@ function drawBackground(t){ctx.fillStyle=day%2?'#4f537e':'#35355e';ctx.fillRect(
 }
 function drawPlayer(){let p=player;ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));ctx.shadowColor='rgba(255,255,255,.5)';ctx.shadowBlur=12;rect(-8,-12,16,20,'#fff1b8');rect(-11,-10,5,10,'#fff1b8');rect(6,-10,5,10,'#fff1b8');rect(-6,-22,12,12,'#8ce1cf');rect(-9,-19,5,6,'#fff7dc');rect(-3,-17,2,2,'#34365e');rect(3,-17,2,2,'#34365e');rect(-5,-12,10,3,'#d66b72');rect(-11,8,7,4,'#34365e');rect(4,8,7,4,'#34365e');ctx.restore()}
 function update(dt){if(!started)return;clock+=dt/1000;let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);let len=Math.hypot(dx,dy)||1;player.vx+=(dx/len*.45-player.vx*.04)*(dt/.016);player.vy+=(dy/len*.45-player.vy*.04)*(dt/.016);if(!dx&&!dy){player.vx*=.92;player.vy*=.92}player.x+=player.vx*dt*.06;player.y+=player.vy*dt*.06;player.x=Math.max(35,Math.min(W-35,player.x));player.y=Math.max(85,Math.min(H-55,player.y));
- collectibles.forEach(c=>{if(c.got)return;c.v+=dt*.004;c.a+=dt*.004;if(Math.hypot(player.x-c.x,player.y-c.y)<28){c.got=true;dust++;toast('Stardust +1');if(dust%20===0){day++;document.getElementById('day').text=textContent=day;if(dust%20===0)toast('A peaceful day passes');}updateUI();for(let i=0;i<10;i++)particles.push({x:c.x/W,y:c.y/H,r:2,p:Math.random()*6})}});
+ collectibles.forEach(c=>{if(c.got)return;c.v+=dt*.004;c.a+=dt*.004;if(Math.hypot(player.x-c.x,player.y-c.y)<28){c.got=true;dust++;toast('Stardust +1');if(dust%20===0){day++;document.getElementById('day').textContent=day;toast('A peaceful day passes')}updateUI();saveGame();for(let i=0;i<10;i++)particles.push({x:c.x/W,y:c.y/H,r:2,p:Math.random()*6})}});
  if(!collectibles.some(c=>!c.got))spawn();particles.forEach((p,i)=>{if(p.r===2){p.y-=.002;p.x+=Math.sin(clock+p.p)*.001;if(p.y<0)particles.splice(i,1)}})
- planets.forEach(p=>{if(!p.found&&dust>=p.cost&&Math.hypot(player.x-p.x*W,player.y-p.y*H)<55){p.found=true;toast(p.name+' planet discovered!');updateUI()}})
+ planets.forEach(p=>{if(!p.found&&dust>=p.cost&&Math.hypot(player.x-p.x*W,player.y-p.y*H)<55){p.found=true;toast(p.name+' planet discovered!');updateUI();saveGame()}})
+ if(!won&&planets.every(p=>p.found)){won=true;toast('YOUR LITTLE UNIVERSE IS COMPLETE!')}
 }
 function updateUI(){document.getElementById('stardust').textContent=dust;let found=planets.filter(p=>p.found).length;document.getElementById('planets').textContent=found+'/5';let next=planets.find(p=>!p.found);document.getElementById('objective').innerHTML=next?`Discover ${next.name} • <b>${dust} / ${next.cost}</b>`:'Universe complete • <b>★</b>';renderList()}
 function renderList(){document.getElementById('planetList').innerHTML=planets.map(p=>`<div class="planetrow"><span><i class="dot" style="background:${colors[p.c]}"></i>${p.name}</span><button class="unlock ${!p.found&&dust>=p.cost?'ready':''}" ${p.found?'disabled':''}>${p.found?'FOUND':dust>=p.cost?'GO':'LOCKED'}</button></div>`).join('')}
 function toast(s){let e=document.getElementById('toast');e.textContent=s;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
 let last=0;function loop(t){let dt=Math.min(32,t-last||16);last=t;ctx.clearRect(0,0,W,H);drawBackground(t);collectibles.forEach(c=>{if(c.got)return;let y=c.y+Math.sin(t*.004+c.a)*5;ctx.save();ctx.translate(c.x,y);ctx.rotate(Math.PI/4);rect(-5,-5,10,10,'#71d9ca');rect(-7,-2,14,4,'#71d9ca');rect(-2,-7,4,14,'#71d9ca');rect(-2,-2,4,4,'#fff3a6');ctx.restore()});update(dt);drawPlayer();requestAnimationFrame(loop)}requestAnimationFrame(loop);
 addEventListener('keydown',e=>{keys[e.key]=true});addEventListener('keyup',e=>{keys[e.key]=false});
-document.querySelectorAll('.dkey').forEach(b=>{const dir=b.dataset.dir,k=dir==='up'?'ArrowUp':dir==='down'?'ArrowDown':dir==='left?'':'ArrowLeft':'';b.addEventListener('pointerdown',e=>{e.prevent;keys[k]=true});b.addEventListener('pointerup',()=>keys[k]=false);b.addEventListener('pointerleave',()=>keys[k]=false)});
-document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none';toast('Explore with WASD or arrows')};document.getElementById('mapBtn').onclick=()=>document.getElementById('panel').classList.toggle('panelhidden');document.getElementById('soundBtn').onclick=e=>{e.currentTarget.textContent=e.currentTarget.textContent==='♪'?'×':'♪'};renderList();updateUI();
+document.querySelectorAll('.dkey').forEach(b=>{const dir=b.dataset.dir,k=dir==='up'?'ArrowUp':dir==='down'?'ArrowDown':dir==='left'?'ArrowLeft':dir==='right'?'ArrowRight':'';b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});b.addEventListener('pointerup',()=>keys[k]=false);b.addEventListener('pointercancel',()=>keys[k]=false);b.addEventListener('pointerleave',()=>keys[k]=false)});
+document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none';toast('Explore with WASD or arrows')};document.getElementById('mapBtn').onclick=()=>document.getElementById('panel').classList.toggle('panelhidden');document.getElementById('soundBtn').onclick=e=>{e.currentTarget.textContent=e.currentTarget.textContent==='♪'?'×':'♪'};
+loadGame();document.getElementById('day').textContent=day;renderList();updateUI();
 </script></body></html>
